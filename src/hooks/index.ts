@@ -1,1 +1,1 @@
-// cross-cutting reusable hooks
+export { useShutterSound } from './useShutterSound'

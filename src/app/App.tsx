@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect } from 'react'
 import { useAppPhase } from './AppStateMachine'
 import { CameraProvider, useCamera } from '../features/camera'
+import { PhotoStripProvider } from '../features/photo-strip'
+import { GameProvider, useGame } from '../features/puzzle'
 import { CameraFramingScreen } from '../screens/CameraFramingScreen'
 import { CompleteScreen } from '../screens/CompleteScreen'
 import { PermissionScreen } from '../screens/PermissionScreen'
@@ -13,29 +16,52 @@ const screenMotion = {
   transition: { duration: 0.25 },
 } as const
 
-function AppScreens() {
-  const [phase, { advanceTo, reset }] = useAppPhase()
-  const { stopCamera } = useCamera()
+const immersiveMotion = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.4, ease: 'easeOut' },
+} as const
 
-  const handleRestart = () => {
-    stopCamera()
-    reset()
+function AppScreens() {
+  const [phase, { advanceTo }] = useAppPhase()
+  const { stopCamera } = useCamera()
+  const { status: gameStatus, startPuzzle, clearCapture } = useGame()
+
+  useEffect(() => {
+    if (phase === 'captured' && gameStatus === 'ready') {
+      startPuzzle()
+      advanceTo('puzzle-playing')
+    }
+  }, [phase, gameStatus, startPuzzle, advanceTo])
+
+  useEffect(() => {
+    if (phase === 'puzzle-complete') {
+      stopCamera()
+    }
+  }, [phase, stopCamera])
+
+  const returnToCamera = () => {
+    clearCapture()
+    advanceTo('camera-active')
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-bg p-6 font-body">
+    <div className="min-h-screen bg-brand-bg font-body">
       <AnimatePresence mode="wait">
         {phase === 'permission' && (
           <motion.div
             key="permission"
-            className="w-full max-w-md"
+            className="flex min-h-screen items-center justify-center p-6"
             {...screenMotion}
           >
-            <PermissionScreen
-              onAllow={() => {
-                advanceTo('camera-active')
-              }}
-            />
+            <div className="w-full max-w-md">
+              <PermissionScreen
+                onAllow={() => {
+                  advanceTo('camera-active')
+                }}
+              />
+            </div>
           </motion.div>
         )}
         {(phase === 'camera-active' ||
@@ -43,12 +69,12 @@ function AppScreens() {
           phase === 'captured') && (
           <motion.div
             key="camera-framing"
-            className="w-full max-w-md"
-            {...screenMotion}
+            className="fixed inset-0 z-40"
+            {...immersiveMotion}
           >
             <CameraFramingScreen
-              onSkip={() => {
-                advanceTo('puzzle-playing')
+              onCaptured={() => {
+                advanceTo('captured')
               }}
             />
           </motion.div>
@@ -56,12 +82,16 @@ function AppScreens() {
         {phase === 'puzzle-playing' && (
           <motion.div
             key="puzzle"
-            className="w-full max-w-md"
-            {...screenMotion}
+            className="fixed inset-0 z-40"
+            {...immersiveMotion}
           >
             <PuzzleScreen
               onWin={() => {
                 advanceTo('puzzle-complete')
+              }}
+              onRetry={() => {
+                clearCapture()
+                advanceTo('camera-active')
               }}
             />
           </motion.div>
@@ -69,10 +99,12 @@ function AppScreens() {
         {phase === 'puzzle-complete' && (
           <motion.div
             key="complete"
-            className="w-full max-w-md"
+            className="flex min-h-screen items-center justify-center p-6"
             {...screenMotion}
           >
-            <CompleteScreen onRestart={handleRestart} />
+            <div className="w-full max-w-md">
+              <CompleteScreen onNewCapture={returnToCamera} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -81,12 +113,13 @@ function AppScreens() {
 }
 
 function App() {
-  // CameraProvider (not a bare hook in each screen) so Permission → Framing
-  // keeps one MediaStream across the phase change; both screens still call
-  // useCamera() against the same shared instance.
   return (
     <CameraProvider>
-      <AppScreens />
+      <GameProvider>
+        <PhotoStripProvider>
+          <AppScreens />
+        </PhotoStripProvider>
+      </GameProvider>
     </CameraProvider>
   )
 }

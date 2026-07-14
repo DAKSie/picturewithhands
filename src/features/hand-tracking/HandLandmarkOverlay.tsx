@@ -2,7 +2,11 @@ import {
   HandLandmarker,
   type HandLandmarkerResult,
 } from '@mediapipe/tasks-vision'
-import { mapNormalizedLandmarkToObjectCover } from './gestureUtils'
+import {
+  DEFAULT_OVERLAY_MAPPING,
+  mapNormalizedLandmarkToObjectCover,
+  type ObjectCoverMappingOptions,
+} from './gestureUtils'
 
 type HandLandmarkOverlayProps = {
   result: HandLandmarkerResult | null
@@ -10,12 +14,14 @@ type HandLandmarkOverlayProps = {
   displayHeight: number
   sourceWidth: number
   sourceHeight: number
+  /** Must match any CSS mirror on the video (e.g. puzzle selfie backdrop). */
+  mapping?: ObjectCoverMappingOptions
   className?: string
 }
 
 /**
- * Debug overlay: 21 landmark dots + MediaPipe HAND_CONNECTIONS skeleton,
- * mapped through object-cover space onto the live video.
+ * Debug overlay: 21 landmark dots + MediaPipe HAND_CONNECTIONS skeleton.
+ * Uses the shared object-cover mapper (same options as FrameOverlay / puzzle hit-test).
  */
 export function HandLandmarkOverlay({
   result,
@@ -23,6 +29,7 @@ export function HandLandmarkOverlay({
   displayHeight,
   sourceWidth,
   sourceHeight,
+  mapping = DEFAULT_OVERLAY_MAPPING,
   className = '',
 }: HandLandmarkOverlayProps) {
   if (
@@ -45,6 +52,7 @@ export function HandLandmarkOverlay({
       sourceHeight,
       displayWidth,
       displayHeight,
+      mapping,
     ),
   )
 
