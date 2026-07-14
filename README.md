@@ -1,25 +1,3 @@
 ﻿# Sliding Puzzle
 
-A browser-based sliding puzzle that uses your camera and hand tracking: grant camera access, frame a subject with a pinch gesture, capture a 3x3 grid from that region, then solve the shuffled puzzle. This repo is the scaffolding for that experience — folder layout, tooling, and a sanity-check UI confirming Vite, React, Tailwind CSS, and Framer Motion are wired up. Game logic, camera access, and hand tracking land in later milestones.
-
-## Run locally
-
-```bash
-npm install
-npm run dev
-```
-
-Open the URL shown in the terminal (typically `http://localhost:5173`).
-
-## Tech stack
-
-- Vite
-- React 19
-- TypeScript (strict)
-- Tailwind CSS v4
-- Framer Motion
-- ESLint + Prettier
-
-## Deploy
-
-Deploys to Vercel with zero extra config — connect the repo and use the default Vite build settings (`npm run build`, output `dist`).
+This project is not original, I had copied this from a tiktok [@michellecd3](https://www.tiktok.com/@michellecd3) 

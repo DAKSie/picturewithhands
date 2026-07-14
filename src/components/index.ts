@@ -1,1 +1,2 @@
-// generic reusable UI components
+export { BrutalButton } from './BrutalButton'
+export { BrutalCard } from './BrutalCard'
